@@ -1,96 +1,66 @@
-fcp-dal-mock-postdeployment-test
+# fcp-dal-mock-postdeployment-test
 
-The template to create a service that runs WDIO tests against an environment.
+Checks that the [DAL upstream services mock](https://github.com/DEFRA/fcp-dal-upstream-services-mock)'s schemata still
+match the behaviour of the KITS endpoints they describe. It runs the upstream half of the mock's contract tests from the
+CDP Portal, against KITS (the `upgrade` env), through the mock deployed to `dev`.
 
-- [Local](#local)
-  - [Requirements](#requirements)
-    - [Node.js](#nodejs)
-  - [Setup](#setup)
-  - [Running local tests](#running-local-tests)
-  - [Debugging local tests](#debugging-local-tests)
-- [Production](#production)
-  - [Debugging tests](#debugging-tests)
+- [What it does](#what-it-does)
+- [What it doesn't check](#what-it-doesnt-check)
+- [Running on CDP](#running-on-cdp)
+- [Running locally](#running-locally)
 - [Licence](#licence)
-  - [About the licence](#about-the-licence)
 
-## Local Development
+## What it does
 
-### Requirements
+1. Asks the deployed mock for its version (`GET /health`).
+2. Downloads the mock's repository at that version from GitHub. The contract test scripts and config live in the mock's
+   `test/contract` folder, so the suite always tests with the ones that match the deployed schemata. This is why the
+   suite's proxy allows `api.github.com` and `codeload.github.com` in `dev`.
+3. Runs the mock's `test/contract/check-schema.sh` for each KITS internal gateway schema, with:
+   - `CONTRACT_RUNNER=local`, as the suite can't start containers
+   - `CONTRACT_READ_ONLY=true`, so nothing that could change data in KITS is sent
+   - `KITS_INTERNAL_URL` set to the deployed mock's `/proxy/internal/extapi` route, which needs no developer API key from
+     inside CDP
+4. Publishes an Allure report of the results to the Portal. The run fails if any schema fails.
 
-#### Node.js
+## What it doesn't check
 
-Please install [Node.js](http://nodejs.org/) `>= v24` and [npm](https://nodejs.org/) `>= v11`. You will find it
-easier to use the Node Version Manager [nvm](https://github.com/creationix/nvm)
+- The KITS external gateway schemas (`person-external`, `permissions`), which need a Defra ID login, and the Hitachi
+  `payments` schema, which needs a Hitachi client secret and calls Hitachi directly rather than through the mock.
+- The mock's `email-validation` schema, which `check-schema.sh` can't check against KITS yet.
+- Anything that writes to KITS (see the mock's `test/contract/README.md`).
+- Successful responses for most identifiers: the example identifiers default to the mock's own synthetic test data,
+  which KITS doesn't know, so most checks are of KITS's "not found" responses.
 
-To use the correct version of Node.js for this application, via nvm:
+## Running on CDP
+
+Run the suite from the [CDP Portal](https://portal.cdp-int.defra.cloud/test-suites) in `dev`; it refuses to run
+anywhere else, as only `dev`'s mock proxies to KITS. The Portal always runs the latest build, which is published when a
+change is merged to `main`.
+
+These environment variables change what it runs:
+
+| Variable           | Default                                                                                                |
+| :----------------- | :----------------------------------------------------------------------------------------------------- |
+| `CONTRACT_SCHEMAS` | `bank authenticate internal-user land notifications organisation person reference-data siti-agri`      |
+| `MOCK_REF`         | the version from the mock's `/health`; set it to test with another tag or branch of the mock's scripts |
+| `MOCK_URL`         | `https://fcp-dal-upstream-services-mock.${ENVIRONMENT}.cdp-int.defra.cloud`                            |
+
+## Running locally
+
+Build the image, then run it against a local mock (`docker compose up` in the mock's repository), which answers for
+KITS itself, as the local mock can't reach KITS:
 
 ```bash
-nvm use
+docker build -t fcp-dal-mock-postdeployment-test .
+docker run --rm --network host --entrypoint npm \
+  -e MOCK_URL=http://localhost:3100 \
+  -e KITS_INTERNAL_URL=http://localhost:3100/extapi \
+  -e MOCK_REF=main \
+  fcp-dal-mock-postdeployment-test test
 ```
 
-### Setup
-
-Install application dependencies:
-
-```bash
-npm install
-```
-
-### Running local tests
-
-Start application you are testing on the url specified in `baseUrl` [wdio.local.conf.js](wdio.local.conf.js)
-
-```bash
-npm run test:local
-```
-
-### Debugging local tests
-
-```bash
-npm run test:local:debug
-```
-
-## Production
-
-### Running the tests
-
-Tests are run from the CDP-Portal under the Test Suites section. Before any changes can be run, a new docker image must be built, this will happen automatically when a pull request is merged into the `main` branch.
-You can check the progress of the build under the actions section of this repository. Builds typically take around 1-2 minutes.
-
-The results of the test run are made available in the portal.
-
-## Requirements of CDP Environment Tests
-
-1. Your service builds as a docker container using the `.github/workflows/publish.yml`
-   The workflow tags the docker images allowing the CDP Portal to identify how the container should be run on the platform.
-   It also ensures its published to the correct docker repository.
-
-2. The Dockerfile's entrypoint script should return exit code of 0 if the test suite passes or 1/>0 if it fails
-
-3. Test reports should be published to S3 using the script in `./bin/publish-tests.sh`
-
-## Running on GitHub
-
-Alternatively you can run the test suite as a GitHub workflow.
-Test runs on GitHub are not able to connect to the CDP Test environments. Instead, they run the tests agains a version of the services running in docker.
-A docker compose `compose.yml` is included as a starting point, which includes the databases (mongodb, redis) and infrastructure (localstack) pre-setup.
-
-Steps:
-
-1. Edit the compose.yml to include your services.
-2. Modify the scripts in docker/scripts to pre-populate the database, if required and create any localstack resources.
-3. Test the setup locally with `docker compose up` and `npm run test:github`
-4. Set up the workflow trigger in `.github/workflows/journey-tests`.
-
-By default, the provided workflow will run when triggered manually from GitHub or when triggered by another workflow.
-
-If you want to use the repository exclusively for running docker composed based test suites consider displaying the publish.yml workflow.
-
-## BrowserStack
-
-Two wdio configuration files are provided to help run the tests using BrowserStack in both a GitHub workflow (`wdio.github.browserstack.conf.js`) and from the CDP Portal (`wdio.browserstack.conf.js`).
-They can be run from npm using the `npm run test:browserstack` (for running via portal) and `npm run test:github:browserstack` (from GitHib runner).
-See the CDP Documentation for more details.
+`npm run report` then builds the Allure report in `allure-report`.
 
 ## Licence
 

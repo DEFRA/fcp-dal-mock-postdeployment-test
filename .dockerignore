@@ -1,5 +1,5 @@
 node_modules
-Dockerfile
-.git
-.github
-.husky
+.mock
+allure-results
+allure-report
+FAILED

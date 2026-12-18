@@ -19,7 +19,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Test code and Create Test Coverage Reports
+      - name: Set up node
         uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -28,9 +28,6 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
 
-# Uncomment this to run the tests in your test suite
-#  tests:
-#    name: Run Journey Tests
-#    runs-on: ubuntu-latest
-#    steps:
-#      - uses: DEFRA/cdp-node-journey-test-suite-template/run-journey-tests@main
+      # the suite only runs on CDP, so this just checks the image builds
+      - name: Build the test suite image
+        run: docker build .
