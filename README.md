@@ -8,6 +8,7 @@ CDP Portal, against KITS (the `upgrade` env), through the mock deployed to `dev`
 - [What it doesn't check](#what-it-doesnt-check)
 - [Running on CDP](#running-on-cdp)
 - [Running locally](#running-locally)
+- [Code quality checks](#code-quality-checks)
 - [Licence](#licence)
 
 ## What it does
@@ -61,6 +62,13 @@ docker run --rm --network host --entrypoint npm \
 ```
 
 `npm run report` then builds the Allure report in `allure-report`.
+
+## Code quality checks
+
+After installing the development dependencies, run `npm run check` locally before opening a pull
+request. CI runs the same code quality checks.
+
+ShellCheck must also be installed locally.
 
 ## Licence
 
