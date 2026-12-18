@@ -25,8 +25,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run format:check
-      - run: npm run lint
+      - name: Code quality checks
+        run: npm run check
 
       # the suite only runs on CDP, so this just checks the image builds
       - name: Build the test suite image
