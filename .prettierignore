@@ -1,5 +1,15 @@
-package-lock.json
-node_modules
-allure-report
-allure-results
-.mock
+# JavaScript formatting is handled by ESLint and neostandard
+**/*.js
+**/*.mjs
+**/*.cjs
+**/*.jsx
+
+# Dependency lockfiles and generated files
+**/package-lock.json
+node_modules/
+coverage/
+allure-report/
+allure-results/
+
+# Downloaded mock repository
+.mock/

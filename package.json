@@ -9,14 +9,15 @@
   "scripts": {
     "clean": "rm -rf allure-results allure-report .mock FAILED",
     "test": "npm run clean && ./bin/run-contract-tests.sh",
-    "format": "prettier --write '**/*.{js,md,json}'",
-    "format:check": "prettier --check '**/*.{js,md,json}'",
+    "format": "prettier --log-level warn --write .",
+    "format:check": "prettier --check .",
     "git:pre-commit-hook": "npm run format:check && npm run lint",
-    "lint": "shellcheck bin/*.sh entrypoint.sh",
+    "lint": "shellcheck bin/*.sh entrypoint.sh && npm run format:check",
     "postinstall": "npm run setup:husky",
     "setup:husky": "node -e \"try { (await import('husky')).default() } catch (e) { if (e.code !== 'ERR_MODULE_NOT_FOUND') throw e }\" --input-type module",
     "report": "allure generate allure-results --clean",
-    "report:publish": "npm run report; ./bin/publish-tests.sh"
+    "report:publish": "npm run report; ./bin/publish-tests.sh",
+    "lint:fix": "npm run format"
   },
   "author": "Defra DDTS",
   "license": "OGL-UK-3.0",
@@ -25,6 +26,6 @@
   },
   "devDependencies": {
     "husky": "9.1.7",
-    "prettier": "3.9.6"
+    "prettier": "3.10.2"
   }
 }
