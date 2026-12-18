@@ -13,6 +13,9 @@ ALLURE_DIR="${baseDir}/allure-results"
 # the KITS internal gateway schemas; the others need secrets (KITS external gateway, Hitachi)
 SCHEMAS="${CONTRACT_SCHEMAS:-bank authenticate internal-user land notifications organisation person reference-data siti-agri}"
 
+# made first, so a run that stops early still gets a (empty) report
+mkdir -p "${ALLURE_DIR}"
+
 # only dev's mock proxies to KITS (the upgrade env)
 if [ -z "${MOCK_URL}" ] && [ "${ENVIRONMENT}" != "dev" ]; then
   echo "ERROR: ENVIRONMENT must be dev (got '${ENVIRONMENT}'), or MOCK_URL must be set" 1>&2
@@ -50,7 +53,7 @@ fetch "https://codeload.github.com/${MOCK_REPO}/tar.gz/${MOCK_REF}" --output "${
   exit 1
 }
 rm -rf "${MOCK_DIR}"
-mkdir -p "${MOCK_DIR}" "${ALLURE_DIR}"
+mkdir -p "${MOCK_DIR}"
 tar --extract --gzip --strip-components=1 --file "${archive}" --directory "${MOCK_DIR}"
 rm -f "${archive}"
 
