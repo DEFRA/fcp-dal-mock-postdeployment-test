@@ -37,8 +37,8 @@ ENV PATH="/opt/schemathesis/bin:${PATH}"
 
 WORKDIR /app
 
-COPY package*.json ./
-RUN npm ci
+COPY package*.json .npmrc ./
+RUN npm ci --ignore-scripts
 COPY . .
 
 ENTRYPOINT [ "./entrypoint.sh" ]
