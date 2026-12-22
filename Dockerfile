@@ -1,4 +1,4 @@
-FROM node:24.22.3-slim
+FROM node:24.24.0-slim
 
 ENV TZ="Europe/London"
 
@@ -37,8 +37,8 @@ ENV PATH="/opt/schemathesis/bin:${PATH}"
 
 WORKDIR /app
 
-COPY package*.json ./
-RUN npm ci
+COPY package*.json .npmrc ./
+RUN npm ci --ignore-scripts
 COPY . .
 
 ENTRYPOINT [ "./entrypoint.sh" ]
