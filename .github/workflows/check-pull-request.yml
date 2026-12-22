@@ -22,25 +22,28 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up node
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci --ignore-scripts
-      - name: Audit dependencies
-        continue-on-error: true
-        run: npm audit --include=dev --audit-level=low
-
       - name: Dependency Review
         uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4
         with:
           fail-on-severity: low
           fail-on-scopes: runtime, development, unknown
 
+      - name: Set up node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+
+      - name: Audit dependencies
+        continue-on-error: true
+        run: npm audit --include=dev --audit-level=low
+
       - name: Code quality checks
         run: npm run check
 
       # the suite only runs on CDP, so this just checks the image builds
+
       - name: Build the test suite image
         run: docker build .
