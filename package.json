@@ -23,7 +23,7 @@
   "author": "Defra DDTS",
   "license": "OGL-UK-3.0",
   "dependencies": {
-    "allure-commandline": "2.43.0"
+    "allure-commandline": "2.46.2"
   },
   "devDependencies": {
     "husky": "9.1.7",
